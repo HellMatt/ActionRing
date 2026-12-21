@@ -811,16 +811,8 @@ namespace ActionRing.Views
                 }
             };
 
-            card.MouseEnter += (_, _) =>
-            {
-                card.BorderBrush = RadialOverlayWindow.ParseBrush("#2BE4D6", "#2BE4D6");
-                card.Background = RadialOverlayWindow.ParseBrush(IsLightUi ? "#E6FFFA" : "#273030");
-            };
-            card.MouseLeave += (_, _) =>
-            {
-                card.BorderBrush = RadialOverlayWindow.ParseBrush("#303030", "#303030");
-                card.Background = RadialOverlayWindow.ParseBrush("#2E343E", "#2E343E");
-            };
+            card.MouseEnter += (_, _) => { card.BorderBrush = RadialOverlayWindow.ParseBrush(IsLightUi ? "#0F766E" : "#2BE4D6"); card.Background = RadialOverlayWindow.ParseBrush(IsLightUi ? "#E6FFFA" : "#273030"); };
+            card.MouseLeave += (_, _) => { card.BorderBrush = RadialOverlayWindow.ParseBrush(IsLightUi ? "#CBD5E1" : "#3A414D"); card.Background = RadialOverlayWindow.ParseBrush(IsLightUi ? "#F4F6FA" : "#2E343E"); };
             card.PreviewMouseLeftButtonDown += (_, e) =>
             {
                 _dragStartPoint = e.GetPosition(null);
