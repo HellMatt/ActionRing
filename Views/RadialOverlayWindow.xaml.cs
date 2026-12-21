@@ -64,6 +64,9 @@ namespace ActionRing.Views
         private Grid _hoverLabelHost;
         private Rectangle _hoverLabelGlassBg;
         private Border _hoverLabelChrome;
+        private Canvas _flyoutLayer;
+        private int _openFlyoutParentIndex = -1;
+        private readonly List<BubbleVisualRef> _flyoutRefs = new List<BubbleVisualRef>();
 
         public RadialOverlayWindow(
             AppConfig config,
@@ -360,6 +363,23 @@ namespace ActionRing.Views
                     Canvas.SetLeft(_hoverLabelHost, lx);
                     Canvas.SetTop(_hoverLabelHost, ly);
                     _hoverLabelHost.Visibility = Visibility.Visible;
+                }
+
+                // Deploiement automatique au survol si c'est un Sous-anneau ou Presse-papiers dynamique
+                if (cur.Item != null && (cur.Item.IsSubRing || string.Equals(cur.Item.ActionType, "clipboard_ring", StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (_openFlyoutParentIndex != _selectedIndex)
+                    {
+                        _openFlyoutParentIndex = _selectedIndex;
+                        ActionItem subItem = string.Equals(cur.Item.ActionType, "clipboard_ring", StringComparison.OrdinalIgnoreCase) && _clipboardService != null
+                            ? _clipboardService.BuildDynamicSubRing(cur.Item.Label)
+                            : cur.Item;
+                        ShowFlyoutForBubble(cur, subItem);
+                    }
+                }
+                else
+                {
+                    ClearFlyout();
                 }
             }
             else if (_hoverLabelHost != null)
@@ -730,6 +750,8 @@ namespace ActionRing.Views
                 fanTx.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, fanDur) { BeginTime = delay, EasingFunction = fanEase });
             }
 
+            _flyoutLayer = new Canvas { Width = Width, Height = Height };
+            RingCanvas.Children.Add(_flyoutLayer);
             RingCanvas.Children.Add(_hoverLabelHost);
 
             var pathItems = _navStack.Reverse().ToList();
@@ -831,6 +853,225 @@ namespace ActionRing.Views
         private void Window_Deactivated(object sender, EventArgs e)
         {
             SafeClose();
+        }
+
+                        private void ClearFlyout()
+        {
+            if (_openFlyoutParentIndex >= 0 && _openFlyoutParentIndex < _bubbleRefs.Count)
+            {
+                var prevParent = _bubbleRefs[_openFlyoutParentIndex];
+                if (prevParent?.Chrome != null)
+                {
+                    var ap = _config.Appearance;
+                    prevParent.Chrome.BorderBrush = _isGlassActive
+                        ? GlassEffectService.CreateGlassRimBrush(ap)
+                        : ParseBrush(ap.BubbleBorderColor, "#D0D0D0");
+                    prevParent.Chrome.BorderThickness = _isGlassActive
+                        ? new Thickness(ap.ShowBorder ? Math.Max(0.8, ap.BorderThickness) : 1.2)
+                        : (ap.ShowBorder ? new Thickness(Math.Max(0.5, ap.BorderThickness)) : new Thickness(0));
+                    prevParent.Chrome.Background = _isGlassActive
+                        ? GlassEffectService.CreateGlassSheenBrush(ap, false)
+                        : _bubbleBgBrush;
+                }
+            }
+
+            _openFlyoutParentIndex = -1;
+            _flyoutRefs.Clear();
+            if (_flyoutLayer != null)
+                _flyoutLayer.Children.Clear();
+        }
+
+        private void ShowFlyoutForBubble(BubbleVisualRef parent, ActionItem subRingItem)
+        {
+            if (_flyoutLayer == null || subRingItem == null) return;
+            _flyoutLayer.Children.Clear();
+            _flyoutRefs.Clear();
+
+            var slots = subRingItem.SubSlots;
+            if (slots == null) return;
+
+            var ap = _config.Appearance;
+            bool isGlass = _isGlassActive;
+            double parentSize = Math.Clamp(_config.BubbleSize, 40, 120);
+            double bSize = parentSize * 0.84;
+
+            // Colore la bulle sous-dossier ouverte (contour + teinte cyan)
+            if (parent.Chrome != null)
+            {
+                Color accentColor = Color.FromRgb(43, 228, 214);
+                parent.Chrome.BorderBrush = new SolidColorBrush(accentColor);
+                parent.Chrome.BorderThickness = new Thickness(2.4);
+                parent.Chrome.Background = isGlass
+                    ? new SolidColorBrush(Color.FromArgb(90, 43, 228, 214))
+                    : new SolidColorBrush(Color.FromRgb(22, 78, 76));
+            }
+
+            // Masque l'etiquette pour eviter qu'elle ne recouvre les bulles deployees
+            if (_hoverLabelHost != null)
+                _hoverLabelHost.Visibility = Visibility.Collapsed;
+
+            int maxCount = subRingItem.SubBubbleCount > 0 ? Math.Clamp(subRingItem.SubBubbleCount, 1, 12) : Math.Clamp(_config.BubbleCount, 1, 12);
+            var activeItems = new List<ActionItem>();
+            for (int i = 0; i < Math.Min(maxCount, slots.Count); i++)
+            {
+                if (slots[i] != null && !slots[i].IsEmpty)
+                    activeItems.Add(slots[i]);
+            }
+            if (activeItems.Count == 0)
+            {
+                activeItems.Add(new ActionItem { Label = "Sous-anneau vide", Icon = "\u2205", ActionType = "none" });
+            }
+
+            // Agencement en arc exterieur sans superposition avec les bulles voisines
+            double baseAngle = parent.AngleRad;
+            double count = activeItems.Count;
+            double minGap = 10.0;
+            double bRadius = bSize * 0.5;
+            double pRadius = parentSize * 0.5;
+
+            // Rayon de base plus genereux vers l'exterieur
+            double flyRadius = pRadius + bRadius + 24.0;
+
+            // Angle minimal pour que les bulles enfants ne se touchent pas entre elles
+            double minStepAngle = 2.0 * Math.Asin(Math.Min(0.95, (bSize + minGap) / (2.0 * flyRadius)));
+            double totalSpread = count <= 1 ? 0 : Math.Min(Math.PI * 0.95, minStepAngle * (count - 1));
+
+            // Si l'arc doit rester serre pour eviter l'anneau principal, on eloigne legerement le rayon
+            if (count > 1 && totalSpread < minStepAngle * (count - 1))
+            {
+                flyRadius = Math.Max(flyRadius, ((bSize + minGap) * count) / Math.PI);
+                minStepAngle = 2.0 * Math.Asin(Math.Min(0.95, (bSize + minGap) / (2.0 * flyRadius)));
+                totalSpread = Math.Min(Math.PI * 1.05, minStepAngle * (count - 1));
+            }
+
+            double startAngle = baseAngle - (totalSpread / 2.0);
+            double stepAngle = count > 1 ? totalSpread / (count - 1) : 0;
+
+            Color bubbleTint = ThemeService.ParseColor(ap.BubbleColor, Color.FromRgb(234, 234, 234));
+            Color iconTint = ThemeService.ParseColor(ap.BubbleTextColor, Color.FromRgb(24, 24, 24));
+            Brush iconColor = new SolidColorBrush(iconTint);
+            Brush borderBrush = isGlass ? GlassEffectService.CreateGlassRimBrush(ap) : ParseBrush(ap.BubbleBorderColor, "#D0D0D0");
+
+            var shadow = new DropShadowEffect
+            {
+                Color = Colors.Black,
+                BlurRadius = isGlass ? 16 : 12,
+                ShadowDepth = 2,
+                Opacity = 0.45
+            };
+
+            for (int idx = 0; idx < activeItems.Count; idx++)
+            {
+                double ang = startAngle + (idx * stepAngle);
+                double fx = parent.CenterX + Math.Cos(ang) * flyRadius;
+                double fy = parent.CenterY + Math.Sin(ang) * flyRadius;
+                double fLeft = Math.Clamp(fx - bSize / 2.0, 4, Width - bSize - 4);
+                double fTop = Math.Clamp(fy - bSize / 2.0, 4, Height - bSize - 4);
+
+                ActionItem item = activeItems[idx];
+                var scale = new ScaleTransform(1, 1);
+                var host = new Grid
+                {
+                    Width = bSize,
+                    Height = bSize,
+                    Background = Brushes.Transparent,
+                    Cursor = Cursors.Hand,
+                    ToolTip = item.Label,
+                    RenderTransformOrigin = new Point(0.5, 0.5),
+                    Effect = shadow
+                };
+
+                var iconEl = _iconService.CreateIconElement(item, bSize, Math.Max(14, ap.IconFontSize * 0.85), iconColor, emptyAsPlus: false);
+                if (isGlass && iconEl is TextBlock itb)
+                    itb.Effect = CreateReadableTextShadow(iconTint);
+
+                Border chrome;
+                if (isGlass)
+                {
+                    var glassBmp = BuildGlassAt(fLeft, fTop, bSize, bSize, bubbleTint, ap.GlassTintOpacity);
+                    host.Children.Add(new Ellipse
+                    {
+                        Width = bSize,
+                        Height = bSize,
+                        Fill = glassBmp != null ? new ImageBrush(glassBmp) : _bubbleBgBrush
+                    });
+                    chrome = new Border
+                    {
+                        Width = bSize,
+                        Height = bSize,
+                        CornerRadius = new CornerRadius(bSize / 2.0),
+                        Background = GlassEffectService.CreateGlassSheenBrush(ap, false),
+                        BorderBrush = borderBrush,
+                        BorderThickness = new Thickness(ap.ShowBorder ? Math.Max(0.8, ap.BorderThickness) : 1.2),
+                        Child = iconEl
+                    };
+                }
+                else
+                {
+                    chrome = new Border
+                    {
+                        Width = bSize,
+                        Height = bSize,
+                        CornerRadius = new CornerRadius(bSize / 2.0),
+                        Background = _bubbleBgBrush,
+                        BorderBrush = borderBrush,
+                        BorderThickness = ap.ShowBorder ? new Thickness(Math.Max(0.5, ap.BorderThickness)) : new Thickness(0),
+                        Child = iconEl
+                    };
+                }
+                host.Children.Add(chrome);
+
+                host.MouseEnter += (_, _) =>
+                {
+                    chrome.Background = isGlass ? GlassEffectService.CreateGlassSheenBrush(ap, true) : _bubbleHoverBrush;
+                    scale.ScaleX = 1.12;
+                    scale.ScaleY = 1.12;
+                };
+                host.MouseLeave += (_, _) =>
+                {
+                    chrome.Background = isGlass ? GlassEffectService.CreateGlassSheenBrush(ap, false) : _bubbleBgBrush;
+                    scale.ScaleX = 1.0;
+                    scale.ScaleY = 1.0;
+                };
+                host.MouseLeftButtonUp += (_, e) =>
+                {
+                    e.Handled = true;
+                    if (item.IsSubRing)
+                        NavigateIntoSubRing(item);
+                    else if (!item.IsEmpty && item.ActionType != "none")
+                    {
+                        SafeClose();
+                        _executor.Execute(item, _targetHwnd);
+                    }
+                };
+
+                // Animation d'ouverture depuis le centre de la bulle parente vers l'arc
+                var tx = new TranslateTransform(parent.CenterX - fx, parent.CenterY - fy);
+                var tg = new TransformGroup();
+                tg.Children.Add(scale);
+                tg.Children.Add(tx);
+                host.RenderTransform = tg;
+
+                Canvas.SetLeft(host, fLeft);
+                Canvas.SetTop(host, fTop);
+                _flyoutLayer.Children.Add(host);
+
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                var delay = TimeSpan.FromMilliseconds(idx * 16);
+                var dur = TimeSpan.FromMilliseconds(160);
+                tx.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, dur) { BeginTime = delay, EasingFunction = ease });
+                tx.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, dur) { BeginTime = delay, EasingFunction = ease });
+
+                _flyoutRefs.Add(new BubbleVisualRef
+                {
+                    Item = item,
+                    Chrome = chrome,
+                    Scale = scale,
+                    CenterX = fLeft + bSize / 2.0,
+                    CenterY = fTop + bSize / 2.0,
+                    AngleRad = ang
+                });
+            }
         }
 
         private void SafeClose()
