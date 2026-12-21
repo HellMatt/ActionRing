@@ -146,6 +146,8 @@ namespace ActionRing.Views
             Resources["UiText"] = RadialOverlayWindow.ParseBrush(light ? "#18202B" : "#EEF1F6");
             Resources["UiTextSub"] = RadialOverlayWindow.ParseBrush(light ? "#475569" : "#BAC3D0");
             Resources["UiAccent"] = RadialOverlayWindow.ParseBrush(light ? "#0F766E" : "#2BE4D6");
+            Resources["UiSubBarBg"] = RadialOverlayWindow.ParseBrush(light ? "#E6FFFA" : "#142927");
+            Resources["UiSubBarBorder"] = RadialOverlayWindow.ParseBrush(light ? "#0F766E" : "#24534F");
 
             Background = (Brush)Resources["UiWinBg"];
             Foreground = (Brush)Resources["UiText"];
@@ -500,6 +502,19 @@ namespace ActionRing.Views
 
         private void AttachDropHandlers(FrameworkElement target, Ellipse circle, Rectangle rect, int slotIndex, Brush normalBrush, Brush hoverBrush)
         {
+            if (slotIndex == _selectedSlotIndex)
+            {
+                if (circle != null)
+                {
+                    circle.StrokeThickness = 3.2;
+                    circle.Stroke = RadialOverlayWindow.ParseBrush("#2BE4D6");
+                }
+                if (rect != null)
+                {
+                    rect.StrokeThickness = 2.4;
+                    rect.Stroke = RadialOverlayWindow.ParseBrush("#2BE4D6");
+                }
+            }
             target.DragEnter += (_, e) =>
             {
                 if (e.Data.GetDataPresent("ActionRingItem") ||
@@ -607,7 +622,9 @@ namespace ActionRing.Views
                     return;
                 }
                 _dragStartPoint = e.GetPosition(null);
+                _selectedSlotIndex = slotIndex;
                 _dragSourceSlotIndex = slotIndex;
+                RenderEditorRing();
                 _dragAction = null;
             };
 
@@ -1391,6 +1408,7 @@ namespace ActionRing.Views
             SldOpacity.Value = Math.Clamp(ap.Opacity, 0.35, 1.0);
             SldIconSize.Value = Math.Clamp(ap.IconFontSize, 14, 40);
             ChkShowBorder.IsChecked = ap.ShowBorder;
+            if (ChkUse3DStyle != null) ChkUse3DStyle.IsChecked = ap.Use3DStyle;
             SldBorderThick.Value = Math.Clamp(ap.BorderThickness, 0.5, 5.0);
 
             TxtOpacityVal.Text = $"{SldOpacity.Value * 100:0} %";
@@ -1710,6 +1728,26 @@ namespace ActionRing.Views
                 cb.Checked += (_, _) => TogglePlugin(plugin, true);
                 cb.Unchecked += (_, _) => TogglePlugin(plugin, false);
 
+                var btnEditActions = new Button
+                {
+                    Content = "\u00c9diter les actions",
+                    Style = (Style)FindResource("DarkBtn"),
+                    Margin = new Thickness(0, 0, 8, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                btnEditActions.Click += (_, _) =>
+                {
+                    var dlg = new PluginEditorDialog(plugin, _iconService) { Owner = this };
+                    if (dlg.ShowDialog() == true)
+                    {
+                        _pluginService.SavePlugin(plugin);
+                        _pluginService.LoadAll();
+                        BuildCatalogSidebar();
+                        BuildPluginsList();
+                    }
+                };
+                
+
                 var btnOpen = new Button
                 {
                     Content = "Ouvrir l'anneau dans l'éditeur",
@@ -1751,9 +1789,83 @@ namespace ActionRing.Views
 
                 Grid.SetColumn(cb, 0);
                 Grid.SetColumn(info, 1);
-                Grid.SetColumn(btnOpen, 2);
-                row.Children.Add(cb);
+                                row.Children.Add(cb);
                 row.Children.Add(info);
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                                                var btnDupPlugin = new Button
+                {
+                    Content = "Dupliquer",
+                    Style = (Style)FindResource("DarkBtn"),
+                    Margin = new Thickness(0, 0, 8, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                btnDupPlugin.Click += (_, _) =>
+                {
+                    try
+                    {
+                        string json = System.Text.Json.JsonSerializer.Serialize(plugin);
+                        var clone = System.Text.Json.JsonSerializer.Deserialize<PluginDefinition>(json);
+                        if (clone == null) return;
+                        clone.Id = Guid.NewGuid().ToString("N");
+                        clone.Name = plugin.Name + " (copie)";
+                                                _pluginService.SavePlugin(clone);
+                        _pluginService.LoadAll();
+                        BuildCatalogSidebar();
+                        BuildPluginsList();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Erreur lors de la duplication : " + ex.Message, "ActionRing", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                };
+
+                var btnDelPlugin = new Button
+                {
+                    Content = "Supprimer",
+                    Style = (Style)FindResource("DarkBtn"),
+                    Margin = new Thickness(0, 0, 8, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                btnDelPlugin.Click += (_, _) =>
+                {
+                    if (MessageBox.Show($"Supprimer le plugin \u00ab {plugin.Name} \u00bb et son fichier JSON ?", "Confirmation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                        return;
+
+                    try
+                    {
+                        string expectedPath = System.IO.Path.Combine(_pluginService.PluginsDirectory, plugin.Id + ".json");
+                        if (System.IO.File.Exists(expectedPath))
+                            System.IO.File.Delete(expectedPath);
+
+                        var linkedProf = Cfg.Profiles.FirstOrDefault(p => string.Equals(p.Id, "plugin_" + plugin.Id, StringComparison.OrdinalIgnoreCase) || string.Equals(p.Name, plugin.Name, StringComparison.OrdinalIgnoreCase));
+                        if (linkedProf != null && !string.Equals(linkedProf.Id, "global", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Cfg.Profiles.Remove(linkedProf);
+                            if (_selectedProfile == linkedProf)
+                                _selectedProfile = Cfg.Profiles.FirstOrDefault();
+                            _configService.Save();
+                            LoadProfileCombo();
+                        }
+
+                        _pluginService.LoadAll();
+                        BuildCatalogSidebar();
+                        BuildPluginsList();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Erreur lors de la suppression : " + ex.Message, "ActionRing", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                };
+
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                Grid.SetColumn(btnEditActions, 2);
+                Grid.SetColumn(btnDupPlugin, 3);
+                Grid.SetColumn(btnDelPlugin, 4);
+                Grid.SetColumn(btnOpen, 5);
+                row.Children.Add(btnEditActions);
+                row.Children.Add(btnDupPlugin);
+                row.Children.Add(btnDelPlugin);
                 row.Children.Add(btnOpen);
 
                 PluginsListPanel.Children.Add(new Border
@@ -1909,10 +2021,150 @@ namespace ActionRing.Views
             }
         }
 
+        
+
+                private void CmbRunningProcesses_DropDownOpened(object sender, EventArgs e)
+        {
+            if (CmbRunningProcesses == null) return;
+            CmbRunningProcesses.Items.Clear();
+
+            var procs = System.Diagnostics.Process.GetProcesses()
+                .Where(p => p.MainWindowHandle != IntPtr.Zero && !string.IsNullOrWhiteSpace(p.ProcessName))
+                .Select(p => p.ProcessName)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (var name in procs)
+            {
+                CmbRunningProcesses.Items.Add(new ComboBoxItem { Content = name, Tag = name });
+            }
+
+            CmbRunningProcesses.Items.Add(new Separator());
+            CmbRunningProcesses.Items.Add(new ComboBoxItem { Content = "Autre...", Tag = "__BROWSE__" });
+        }
+
+        private void CmbRunningProcesses_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (CmbRunningProcesses?.SelectedItem is not ComboBoxItem item) return;
+            string tag = item.Tag as string;
+            if (string.IsNullOrEmpty(tag)) return;
+
+            string chosenProc = null;
+            if (tag == "__BROWSE__")
+            {
+                using var ofd = new WinForms.OpenFileDialog
+                {
+                    Title = "Choisir une application (.exe)",
+                    Filter = "Applications (*.exe)|*.exe|Tous les fichiers (*.*)|*.*"
+                };
+                if (ofd.ShowDialog() == WinForms.DialogResult.OK)
+                    chosenProc = System.IO.Path.GetFileNameWithoutExtension(ofd.FileName);
+            }
+            else
+            {
+                chosenProc = tag;
+            }
+
+            if (!string.IsNullOrWhiteSpace(chosenProc) && TxtNewPluginProcs != null)
+            {
+                string current = TxtNewPluginProcs.Text.Trim();
+                if (string.IsNullOrEmpty(current))
+                    TxtNewPluginProcs.Text = chosenProc;
+                else if (!current.Split(',').Select(s => s.Trim()).Contains(chosenProc, StringComparer.OrdinalIgnoreCase))
+                    TxtNewPluginProcs.Text = current + ", " + chosenProc;
+            }
+
+            CmbRunningProcesses.SelectedIndex = -1;
+        }
+
+                private int _selectedSlotIndex = -1;
+        private ActionItem _copiedSlotItem = null;
+
+        private void BtnDuplicateProfile_Click(object sender, RoutedEventArgs e)
+        {
+            var src = _selectedProfile ?? CmbProfile?.SelectedItem as RingProfile ?? Cfg.Profiles?.FirstOrDefault();
+            if (src == null) return;
+
+            string json = System.Text.Json.JsonSerializer.Serialize(src);
+            var clone = System.Text.Json.JsonSerializer.Deserialize<RingProfile>(json);
+            clone.Id = Guid.NewGuid().ToString("N");
+            clone.Name = src.Name + " (copie)";
+
+            Cfg.Profiles.Add(clone);
+            _selectedProfile = clone;
+            _configService.Save();
+            LoadProfileCombo();
+            CmbProfile.SelectedItem = clone;
+            RenderEditorRing();
+        }
+
+        private void BtnDeleteProfile_Click(object sender, RoutedEventArgs e)
+        {
+            var src = _selectedProfile ?? CmbProfile?.SelectedItem as RingProfile;
+            if (src == null) return;
+
+            if (Cfg.Profiles.Count <= 1 || string.Equals(src.Id, "global", StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("Le profil Global (d\u00e9faut) ne peut pas \u00eatre supprim\u00e9.\nCr\u00e9ez ou s\u00e9lectionnez un autre profil pour le supprimer.", "ActionRing", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (MessageBox.Show($"Supprimer le profil \u00ab {src.Name} \u00bb ?", "Confirmation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+
+            Cfg.Profiles.Remove(src);
+            _selectedProfile = Cfg.Profiles.FirstOrDefault();
+            _configService.Save();
+            LoadProfileCombo();
+            CmbProfile.SelectedItem = _selectedProfile;
+            RenderEditorRing();
+        }
+
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (System.Windows.Input.Keyboard.FocusedElement is TextBox || System.Windows.Input.Keyboard.FocusedElement is PasswordBox) return;
+            if (_selectedSlotIndex < 0) return;
+
+            var slots = CurrentEditorSlots;
+            if (slots == null || _selectedSlotIndex >= slots.Count) return;
+
+            if (e.Key == System.Windows.Input.Key.C && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
+            {
+                string json = System.Text.Json.JsonSerializer.Serialize(slots[_selectedSlotIndex]);
+                _copiedSlotItem = System.Text.Json.JsonSerializer.Deserialize<ActionItem>(json);
+                e.Handled = true;
+            }
+            else if (e.Key == System.Windows.Input.Key.V && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0 && _copiedSlotItem != null)
+            {
+                string json = System.Text.Json.JsonSerializer.Serialize(_copiedSlotItem);
+                slots[_selectedSlotIndex] = System.Text.Json.JsonSerializer.Deserialize<ActionItem>(json);
+                _configService.Save();
+                RenderEditorRing();
+                e.Handled = true;
+            }
+            else if (e.Key == System.Windows.Input.Key.Delete)
+            {
+                slots[_selectedSlotIndex] = ActionItem.CreateEmpty();
+                _configService.Save();
+                RenderEditorRing();
+                e.Handled = true;
+            }
+        }
+
         private void BtnTestRing_Click(object sender, RoutedEventArgs e)
         {
             _configService.Save();
-            _onTestRing?.Invoke();
+            var activeProf = _selectedProfile ?? Cfg.Profiles?.FirstOrDefault() ?? new RingProfile { Name = "Global (d\u00e9faut)" };
+            var testOverlay = new RadialOverlayWindow(
+                _configService.Config,
+                activeProf,
+                IntPtr.Zero,
+                activeProf.ProcessNames?.FirstOrDefault() ?? "",
+                _executor,
+                _iconService,
+                null);
+            testOverlay.Show();
         }
     }
 }

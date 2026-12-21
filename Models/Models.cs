@@ -63,6 +63,7 @@ namespace ActionRing.Models
         public string LabelTextColor { get; set; } = "#F5F5F5";
         public double Opacity { get; set; } = 0.96;
         public bool ShowBorder { get; set; } = true;
+        public bool Use3DStyle { get; set; } = false;
         public double BorderThickness { get; set; } = 1.0;
         public double IconFontSize { get; set; } = 24;
 

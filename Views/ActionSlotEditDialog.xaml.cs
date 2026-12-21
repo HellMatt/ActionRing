@@ -303,6 +303,88 @@ namespace ActionRing.Views
             }
         }
 
+                private static string TryExtractAppIconPng(string exePath, IconService iconService)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(exePath) || !System.IO.File.Exists(exePath))
+                    return null;
+                using var ico = System.Drawing.Icon.ExtractAssociatedIcon(exePath);
+                if (ico == null) return null;
+                iconService.EnsureDirectory();
+                string fileName = "app_" + System.IO.Path.GetFileNameWithoutExtension(exePath) + ".png";
+                string fullDest = System.IO.Path.Combine(iconService.IconsDirectory, fileName);
+                using var bmp = ico.ToBitmap();
+                bmp.Save(fullDest, System.Drawing.Imaging.ImageFormat.Png);
+                return System.IO.Path.Combine("icons", fileName);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        
+
+                private static readonly string[] PresetIcons = new[]
+        {
+            "\u2699\ufe0f", "\ud83c\udfe0", "\ud83d\udcc1", "\ud83d\udcc2", "\ud83d\udd0d", "\u2709\ufe0f", "\ud83d\udcde", "\ud83d\udcf7",
+            "\ud83c\udfa5", "\ud83c\udfb5", "\u25b6\ufe0f", "\u23f8\ufe0f", "\u23ed\ufe0f", "\u23ee\ufe0f", "\ud83d\udd0a", "\ud83d\udd07",
+            "\ud83d\udcbb", "\ud83d\udda5\ufe0f", "\u2328\ufe0f", "\ud83d\uddb1\ufe0f", "\ud83d\udccb", "\u2702\ufe0f", "\ud83d\udcbe", "\ud83d\uddd1\ufe0f",
+            "\ud83d\udd12", "\ud83d\udd13", "\u2b50", "\u26a1", "\ud83d\ude80", "\ud83c\udfae", "\ud83c\udf10", "\ud83d\udd17",
+            "\ud83d\udcca", "\ud83d\udcc8", "\ud83d\udcdd", "\ud83d\udccc", "\ud83d\udee0\ufe0f", "\ud83c\udfa8", "\u2795", "\u2716\ufe0f",
+            "\u2b05\ufe0f", "\u27a1\ufe0f", "\u2b06\ufe0f", "\u2b07\ufe0f", "\ud83d\udd04", "\u2705", "\u26a0\ufe0f", "\ud83d\udca1"
+        };
+
+        private void ChkIconAsText_Changed(object sender, RoutedEventArgs e)
+        {
+            if (TxtIcon == null) return;
+            bool textMode = ChkIconAsText.IsChecked == true;
+            TxtIcon.IsReadOnly = !textMode;
+            TxtIcon.Cursor = textMode ? System.Windows.Input.Cursors.IBeam : System.Windows.Input.Cursors.Hand;
+            if (textMode)
+            {
+                if (PopupIconLibrary != null) PopupIconLibrary.IsOpen = false;
+                TxtIcon.Focus();
+                TxtIcon.SelectAll();
+            }
+        }
+
+        private void TxtIcon_PreviewMouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (ChkIconAsText?.IsChecked == true || PopupIconLibrary == null) return;
+
+            if (PopupIconsWrap != null && PopupIconsWrap.Children.Count == 0)
+            {
+                foreach (string ic in PresetIcons)
+                {
+                    var btn = new Button
+                    {
+                        Content = ic,
+                        Width = 30,
+                        Height = 30,
+                        Margin = new Thickness(0, 0, 4, 4),
+                        FontSize = 15,
+                        Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(45, 50, 58)),
+                        Foreground = System.Windows.Media.Brushes.White,
+                        BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(75, 85, 99)),
+                        BorderThickness = new Thickness(1),
+                        Cursor = System.Windows.Input.Cursors.Hand
+                    };
+                    string captured = ic;
+                    btn.Click += (_, _) =>
+                    {
+                        TxtIcon.Text = captured;
+                        if (ResultItem != null)
+                            ResultItem.IconImagePath = "";
+                        PopupIconLibrary.IsOpen = false;
+                    };
+                    PopupIconsWrap.Children.Add(btn);
+                }
+            }
+            PopupIconLibrary.IsOpen = true;
+        }
+
         private void BtnOk_Click(object sender, RoutedEventArgs e)
         {
             string typeTag = SelectedTypeTag;
@@ -322,6 +404,15 @@ namespace ActionRing.Views
                 ConfigService.NormalizeSlots(ResultItem.SubSlots, 4);
             }
 
+            if (ChkUseAppIcon.IsChecked == true && !string.IsNullOrWhiteSpace(TxtValue.Text))
+            {
+                string extracted = TryExtractAppIconPng(TxtValue.Text.Trim(), _iconService);
+                if (!string.IsNullOrEmpty(extracted))
+                {
+                    ResultItem.IconImagePath = extracted;
+                    ResultItem.IconClipCircle = false;
+                }
+            }
             DialogResult = true;
             Close();
         }

@@ -32,8 +32,11 @@
             </StackPanel>
 
             <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                <TextBlock FontSize="12" Foreground="#BBBBBB" Margin="0,0,0,4" Text="Émoji / Texte"/>
-                <TextBox Background="#252525" BorderBrush="#404040" FontSize="15" Foreground="#FFFFFF" HorizontalContentAlignment="Center" Padding="8,6" TextChanged="TxtIcon_TextChanged" x:Name="TxtIcon"/>
+                <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                    <TextBlock FontSize="12" Foreground="#BBBBBB" Text="&#201;moji / Texte"/>
+                    <CheckBox Checked="ChkIconAsText_Changed" Content="Texte" FontSize="11.5" Foreground="#2BE4D6" Margin="10,0,0,0" Unchecked="ChkIconAsText_Changed" VerticalAlignment="Center" x:Name="ChkIconAsText"/>
+                </StackPanel>
+                <TextBox Background="#252525" BorderBrush="#404040" FontSize="15" Foreground="#FFFFFF" HorizontalContentAlignment="Center" Padding="8,6" TextChanged="TxtIcon_TextChanged" x:Name="TxtIcon" PreviewMouseLeftButtonUp="TxtIcon_PreviewMouseLeftButtonUp"/>
             </StackPanel>
         </Grid>
 
@@ -76,7 +79,15 @@
                     <Slider Grid.Column="1" IsSnapToTickEnabled="True" Maximum="1.0" Minimum="0.35" TickFrequency="0.05" ValueChanged="SldIconScale_ValueChanged" VerticalAlignment="Center" x:Name="SldIconScale"/>
                     <TextBlock FontSize="11.5" FontWeight="Bold" Foreground="#2BE4D6" Grid.Column="2" Margin="6,0,10,0" TextAlignment="Right" VerticalAlignment="Center" x:Name="TxtIconScaleVal"/>
                     <CheckBox Checked="ChkClipCircle_Changed" Content="Recadrer en cercle" Foreground="#E5E5E5" Grid.Column="3" Unchecked="ChkClipCircle_Changed" VerticalAlignment="Center" x:Name="ChkClipCircle"/>
+                
                 </Grid>
+
+                <CheckBox Content="Utiliser l'ic&#244;ne de l'application (.exe)" Foreground="#EAEAEA" Margin="0,8,0,0" x:Name="ChkUseAppIcon"/>
+                <TextBlock FontSize="11.5" Foreground="#B4BECC" Margin="0,10,0,4" Text="Biblioth&#232;que rapide d'ic&#244;nes (clic pour choisir) :"/>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" MaxHeight="76" VerticalScrollBarVisibility="Auto">
+                    <WrapPanel x:Name="IconPickerWrap"/>
+                </ScrollViewer>
+
             </StackPanel>
         </Border>
 
@@ -138,5 +149,13 @@
             <Button Background="#2E2E2E" BorderBrush="#444444" Click="BtnCancel_Click" Content="Annuler" Cursor="Hand" Foreground="#FFFFFF" Height="32" Margin="0,0,10,0" Width="90"/>
             <Button Background="#2BE4D6" BorderThickness="0" Click="BtnOk_Click" Content="Enregistrer" Cursor="Hand" FontWeight="SemiBold" Foreground="#111111" Height="32" Width="110"/>
         </StackPanel>
-    </Grid>
+            <Popup AllowsTransparency="True" Placement="Bottom" PlacementTarget="{Binding ElementName=TxtIcon}" StaysOpen="False" x:Name="PopupIconLibrary">
+            <Border Background="#20242B" BorderBrush="#2BE4D6" BorderThickness="1" CornerRadius="8" Margin="0,4,0,0" Padding="8" Width="284">
+                <StackPanel>
+                    <TextBlock FontSize="11.5" FontWeight="SemiBold" Foreground="#2BE4D6" Margin="0,0,0,6" Text="Choisir une ic&#244;ne pr&#233;d&#233;finie"/>
+                    <WrapPanel x:Name="PopupIconsWrap"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+</Grid>
 </Window>

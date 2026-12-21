@@ -8,7 +8,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>ActionRing</AssemblyName>
     <RootNamespace>ActionRing</RootNamespace>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
     <Description>Menu radial personnalisable avec plugins par application</Description>
       <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>

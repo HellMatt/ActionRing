@@ -668,7 +668,7 @@ namespace ActionRing.Views
                         Width = bSize,
                         Height = bSize,
                         CornerRadius = new CornerRadius(bSize / 2.0),
-                        Background = _bubbleBgBrush,
+                        Background = ap.Use3DStyle ? Create3DGlossBrush(bubbleTint, false) : _bubbleBgBrush,
                         BorderBrush = bubbleBorder,
                         BorderThickness = ap.ShowBorder ? new Thickness(Math.Max(0.5, ap.BorderThickness)) : new Thickness(0),
                         Child = iconEl
@@ -855,7 +855,31 @@ namespace ActionRing.Views
             SafeClose();
         }
 
-                        private void ClearFlyout()
+                                public static Brush Create3DGlossBrush(Color baseColor, bool hovered)
+        {
+            byte lighten = hovered ? (byte)35 : (byte)15;
+            Color top = Color.FromRgb(
+                (byte)Math.Min(255, baseColor.R + 75 + lighten),
+                (byte)Math.Min(255, baseColor.G + 45 + lighten),
+                (byte)Math.Min(255, baseColor.B + 45 + lighten));
+            Color mid = baseColor;
+            Color dark = Color.FromRgb(
+                (byte)Math.Max(0, baseColor.R * 0.42),
+                (byte)Math.Max(0, baseColor.G * 0.42),
+                (byte)Math.Max(0, baseColor.B * 0.42));
+
+            var lg = new LinearGradientBrush
+            {
+                StartPoint = new Point(0.5, 0),
+                EndPoint = new Point(0.5, 1)
+            };
+            lg.GradientStops.Add(new GradientStop(top, 0.0));
+            lg.GradientStops.Add(new GradientStop(mid, 0.48));
+            lg.GradientStops.Add(new GradientStop(dark, 1.0));
+            return lg;
+        }
+
+        private void ClearFlyout()
         {
             if (_openFlyoutParentIndex >= 0 && _openFlyoutParentIndex < _bubbleRefs.Count)
             {
@@ -922,30 +946,51 @@ namespace ActionRing.Views
                 activeItems.Add(new ActionItem { Label = "Sous-anneau vide", Icon = "\u2205", ActionType = "none" });
             }
 
-            // Agencement en arc exterieur sans superposition avec les bulles voisines
+                        // Agencement sur 1 arc (< 8 bulles) ou 2 arcs concentriques (>= 8 bulles)
             double baseAngle = parent.AngleRad;
-            double count = activeItems.Count;
+            int totalCount = activeItems.Count;
             double minGap = 10.0;
             double bRadius = bSize * 0.5;
             double pRadius = parentSize * 0.5;
 
-            // Rayon de base plus genereux vers l'exterieur
-            double flyRadius = pRadius + bRadius + 24.0;
+            var placements = new List<(ActionItem Item, double Angle, double Radius)>();
 
-            // Angle minimal pour que les bulles enfants ne se touchent pas entre elles
-            double minStepAngle = 2.0 * Math.Asin(Math.Min(0.95, (bSize + minGap) / (2.0 * flyRadius)));
-            double totalSpread = count <= 1 ? 0 : Math.Min(Math.PI * 0.95, minStepAngle * (count - 1));
-
-            // Si l'arc doit rester serre pour eviter l'anneau principal, on eloigne legerement le rayon
-            if (count > 1 && totalSpread < minStepAngle * (count - 1))
+            if (totalCount < 8)
             {
-                flyRadius = Math.Max(flyRadius, ((bSize + minGap) * count) / Math.PI);
-                minStepAngle = 2.0 * Math.Asin(Math.Min(0.95, (bSize + minGap) / (2.0 * flyRadius)));
-                totalSpread = Math.Min(Math.PI * 1.05, minStepAngle * (count - 1));
-            }
+                double r1 = pRadius + bRadius + 44.0;
+                double minStep = 2.0 * Math.Asin(Math.Min(0.95, (bSize + minGap) / (2.0 * r1)));
+                double spread = totalCount <= 1 ? 0 : Math.Min(Math.PI * 0.95, minStep * (totalCount - 1));
+                double startA = baseAngle - (spread / 2.0);
+                double stepA = totalCount > 1 ? spread / (totalCount - 1) : 0;
 
-            double startAngle = baseAngle - (totalSpread / 2.0);
-            double stepAngle = count > 1 ? totalSpread / (count - 1) : 0;
+                for (int i = 0; i < totalCount; i++)
+                    placements.Add((activeItems[i], startA + i * stepA, r1));
+            }
+            else
+            {
+                // Repartition equilibree sur 2 arcs : arc interieur puis arc exterieur
+                int innerCount = totalCount / 2;
+                int outerCount = totalCount - innerCount;
+
+                double rInner = pRadius + bRadius + 44.0;
+                double rOuter = rInner + bSize + minGap + 8.0;
+
+                double stepInner = 2.0 * Math.Asin(Math.Min(0.95, (bSize + minGap) / (2.0 * rInner)));
+                double spreadInner = innerCount <= 1 ? 0 : Math.Min(Math.PI * 0.92, stepInner * (innerCount - 1));
+                double startInner = baseAngle - (spreadInner / 2.0);
+                double realStepInner = innerCount > 1 ? spreadInner / (innerCount - 1) : 0;
+
+                for (int i = 0; i < innerCount; i++)
+                    placements.Add((activeItems[i], startInner + i * realStepInner, rInner));
+
+                double stepOuter = 2.0 * Math.Asin(Math.Min(0.95, (bSize + minGap) / (2.0 * rOuter)));
+                double spreadOuter = outerCount <= 1 ? 0 : Math.Min(Math.PI * 1.05, stepOuter * (outerCount - 1));
+                double startOuter = baseAngle - (spreadOuter / 2.0);
+                double realStepOuter = outerCount > 1 ? spreadOuter / (outerCount - 1) : 0;
+
+                for (int i = 0; i < outerCount; i++)
+                    placements.Add((activeItems[innerCount + i], startOuter + i * realStepOuter, rOuter));
+            }
 
             Color bubbleTint = ThemeService.ParseColor(ap.BubbleColor, Color.FromRgb(234, 234, 234));
             Color iconTint = ThemeService.ParseColor(ap.BubbleTextColor, Color.FromRgb(24, 24, 24));
@@ -960,15 +1005,16 @@ namespace ActionRing.Views
                 Opacity = 0.45
             };
 
-            for (int idx = 0; idx < activeItems.Count; idx++)
+                        for (int idx = 0; idx < placements.Count; idx++)
             {
-                double ang = startAngle + (idx * stepAngle);
-                double fx = parent.CenterX + Math.Cos(ang) * flyRadius;
-                double fy = parent.CenterY + Math.Sin(ang) * flyRadius;
+                double ang = placements[idx].Angle;
+                double rad = placements[idx].Radius;
+                double fx = parent.CenterX + Math.Cos(ang) * rad;
+                double fy = parent.CenterY + Math.Sin(ang) * rad;
                 double fLeft = Math.Clamp(fx - bSize / 2.0, 4, Width - bSize - 4);
                 double fTop = Math.Clamp(fy - bSize / 2.0, 4, Height - bSize - 4);
 
-                ActionItem item = activeItems[idx];
+                ActionItem item = placements[idx].Item;
                 var scale = new ScaleTransform(1, 1);
                 var host = new Grid
                 {
@@ -1013,7 +1059,7 @@ namespace ActionRing.Views
                         Width = bSize,
                         Height = bSize,
                         CornerRadius = new CornerRadius(bSize / 2.0),
-                        Background = _bubbleBgBrush,
+                        Background = ap.Use3DStyle ? Create3DGlossBrush(bubbleTint, false) : _bubbleBgBrush,
                         BorderBrush = borderBrush,
                         BorderThickness = ap.ShowBorder ? new Thickness(Math.Max(0.5, ap.BorderThickness)) : new Thickness(0),
                         Child = iconEl
@@ -1023,13 +1069,13 @@ namespace ActionRing.Views
 
                 host.MouseEnter += (_, _) =>
                 {
-                    chrome.Background = isGlass ? GlassEffectService.CreateGlassSheenBrush(ap, true) : _bubbleHoverBrush;
+                    chrome.Background = ap.Use3DStyle ? Create3DGlossBrush(bubbleTint, true) : (isGlass ? GlassEffectService.CreateGlassSheenBrush(ap, true) : _bubbleHoverBrush);
                     scale.ScaleX = 1.12;
                     scale.ScaleY = 1.12;
                 };
                 host.MouseLeave += (_, _) =>
                 {
-                    chrome.Background = isGlass ? GlassEffectService.CreateGlassSheenBrush(ap, false) : _bubbleBgBrush;
+                    chrome.Background = ap.Use3DStyle ? Create3DGlossBrush(bubbleTint, false) : (isGlass ? GlassEffectService.CreateGlassSheenBrush(ap, false) : _bubbleBgBrush);
                     scale.ScaleX = 1.0;
                     scale.ScaleY = 1.0;
                 };
