@@ -165,6 +165,7 @@ namespace ActionRing.Views
 
             HighlightQuickBtn(BtnPage1, _editorCurrentPage == 0);
             HighlightQuickBtn(BtnPage2, _editorCurrentPage == 1);
+            SyncLayoutControls();
             RefreshThemeCardHighlights();
         }
 
@@ -177,6 +178,7 @@ namespace ActionRing.Views
                 _editorCurrentPage = Math.Clamp(page, 0, 1);
                 HighlightQuickBtn(BtnPage1, _editorCurrentPage == 0);
                 HighlightQuickBtn(BtnPage2, _editorCurrentPage == 1);
+            SyncLayoutControls();
                 RenderEditorRing();
             RenderAppearancePreview();
                 RenderAppearancePreview();
@@ -846,6 +848,7 @@ namespace ActionRing.Views
             SldRadius.Value = Cfg.RingRadius;
             SldBubbleSize.Value = Cfg.BubbleSize;
             TxtRadiusVal.Text = $"{Cfg.RingRadius:0} px";
+            if (SldAppRadius != null) { SldAppRadius.Value = Cfg.RingRadius; TxtAppRadiusVal.Text = $"{Cfg.RingRadius:0} px"; }
             TxtBubbleSizeVal.Text = $"{Cfg.BubbleSize:0} px";
             Cfg.DeadZoneRadius = SldDeadZone.Value;
             TxtDeadZoneVal.Text = $"{Cfg.DeadZoneRadius:0} px";
@@ -862,6 +865,7 @@ namespace ActionRing.Views
             if (CmbTriggerMode.SelectedItem == null) CmbTriggerMode.SelectedIndex = 0;
             HighlightQuickBtn(BtnPage1, _editorCurrentPage == 0);
             HighlightQuickBtn(BtnPage2, _editorCurrentPage == 1);
+            SyncLayoutControls();
             UpdateTriggerLabel();
             _isReady = prev;
 
@@ -926,10 +930,19 @@ namespace ActionRing.Views
             _isReady = prev;
         }
 
-        private static void HighlightLayoutRow(Border row, bool active)
+        private void HighlightLayoutRow(Border row, bool active)
         {
-            row.Background = RadialOverlayWindow.ParseBrush(active ? "#1B2A29" : "#313741", "#313741");
-            row.BorderBrush = RadialOverlayWindow.ParseBrush(active ? "#2BE4D6" : "#2E2E2E", "#2E2E2E");
+            if (row == null) return;
+            if (IsLightUi)
+            {
+                row.Background = RadialOverlayWindow.ParseBrush(active ? "#CCFBF1" : "#F1F5F9");
+                row.BorderBrush = RadialOverlayWindow.ParseBrush(active ? "#0F766E" : "#CBD5E1");
+            }
+            else
+            {
+                row.Background = RadialOverlayWindow.ParseBrush(active ? "#1B2A29" : "#313741");
+                row.BorderBrush = RadialOverlayWindow.ParseBrush(active ? "#2BE4D6" : "#434B59");
+            }
         }
 
         private static void HighlightQuickBtn(Button btn, bool active)
@@ -1052,6 +1065,7 @@ namespace ActionRing.Views
             Cfg.RingRadius = SldRadius.Value;
             Cfg.BubbleSize = SldBubbleSize.Value;
             TxtRadiusVal.Text = $"{Cfg.RingRadius:0} px";
+            if (SldAppRadius != null) { SldAppRadius.Value = Cfg.RingRadius; TxtAppRadiusVal.Text = $"{Cfg.RingRadius:0} px"; }
             TxtBubbleSizeVal.Text = $"{Cfg.BubbleSize:0} px";
             Cfg.DeadZoneRadius = SldDeadZone.Value;
             TxtDeadZoneVal.Text = $"{Cfg.DeadZoneRadius:0} px";
@@ -1382,6 +1396,8 @@ namespace ActionRing.Views
             TxtOpacityVal.Text = $"{SldOpacity.Value * 100:0} %";
             TxtIconSizeVal.Text = $"{SldIconSize.Value:0} px";
             TxtBorderThickVal.Text = $"{SldBorderThick.Value:0.0} px";
+            SldAppRadius.Value = Math.Clamp(Cfg.RingRadius, 70, 220);
+            TxtAppRadiusVal.Text = $"{SldAppRadius.Value:0} px";
 
             _isReady = prev;
         }
@@ -1464,6 +1480,17 @@ namespace ActionRing.Views
             TxtOpacityVal.Text = $"{ap.Opacity * 100:0} %";
             TxtIconSizeVal.Text = $"{ap.IconFontSize:0} px";
             TxtBorderThickVal.Text = $"{ap.BorderThickness:0.0} px";
+            if (sender == SldAppRadius)
+            {
+                Cfg.RingRadius = SldAppRadius.Value;
+                TxtAppRadiusVal.Text = $"{Cfg.RingRadius:0} px";
+                SldRadius.Value = Cfg.RingRadius;
+                TxtRadiusVal.Text = $"{Cfg.RingRadius:0} px";
+            if (SldAppRadius != null) { SldAppRadius.Value = Cfg.RingRadius; TxtAppRadiusVal.Text = $"{Cfg.RingRadius:0} px"; }
+                RenderEditorRing();
+                RenderAppearancePreview();
+                return;
+            }
             MarkAsCustom();
             RenderAppearancePreview();
         }

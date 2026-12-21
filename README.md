@@ -37,6 +37,8 @@ Ajoutez un fichier mon_app.json dans le dossier plugins\ (ou utilisez le formula
 ## Historique des versions
 
 <!-- CHANGELOG_START -->
+- **v1.0.2** (2026-12-21) — Mise à jour v1.0.2
 - **v1.0.1** (2026-12-21) — Mise à jour v1.0.1
 - **v1.0.0** (2026-12-21) — Mise à jour v1.0.0
+
 
