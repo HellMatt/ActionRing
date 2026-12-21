@@ -1,0 +1,40 @@
+# ActionRing (.NET 8 / WPF)
+
+Clone léger et personnalisable de l'Actions Ring fonctionnant dans la zone de notification Windows.
+
+## Fonctionnalités
+- Menu radial déclenché au curseur par bouton souris (XButton1, XButton2, molette) ou raccourci clavier personnalisé.
+- Éditeur visuel drag & drop (barre latérale -> bulle ou étiquette, échange bulle <-> bulle, double-clic pour éditer).
+- Nombre de bulles réglable de 3 à 12, rayon, taille, opacité, bordures, couleurs et 4 thèmes prédéfinis.
+- Plugins JSON dans plugins\ (Outlook, Word, Excel, Navigateurs, Retouche photo) avec détection automatique de la fenêtre active.
+
+## Compilation / Exécution
+
+    dotnet build
+    dotnet run
+
+## Version portable autonome (.exe unique)
+
+    dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\publish
+
+## Créer un plugin personnalisé
+Ajoutez un fichier mon_app.json dans le dossier plugins\ (ou utilisez le formulaire dans l'onglet Plugins) :
+
+    {
+      "id": "vscode",
+      "name": "VS Code",
+      "version": "1.0",
+      "description": "Raccourcis Visual Studio Code",
+      "author": "Moi",
+      "processNames": ["Code"],
+      "enabled": true,
+      "actions": [
+        { "label": "Palette", "icon": "⌘", "actionType": "hotkey", "value": "CTRL+SHIFT+P" },
+        { "label": "Terminal", "icon": ">_", "actionType": "hotkey", "value": "CTRL+SHIFT+U" }
+      ]
+    }
+
+## Historique des versions
+
+<!-- CHANGELOG_START -->
+- **v1.0.0** (2026-12-21) — Mise à jour v1.0.0
