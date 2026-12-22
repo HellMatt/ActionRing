@@ -118,7 +118,15 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Click="BtnToggleUiTheme_Click" Content="Clair" Margin="0,0,10,0" Style="{StaticResource DarkBtn}" x:Name="BtnToggleUiTheme"/>
+                    <Button x:Name="BtnCheckUpdates"
+                            Content="&#x27F3; M&#x00E0;J"
+                            ToolTip="V&#x00E9;rifier les mises &#x00E0; jour sur GitHub"
+                            Margin="0,0,8,0"
+                            Padding="10,5"
+                            VerticalAlignment="Center"
+                            Cursor="Hand"
+                            Click="BtnCheckUpdates_Click"/>
+                                        <Button Click="BtnToggleUiTheme_Click" Content="Clair" Margin="0,0,10,0" Style="{StaticResource DarkBtn}" x:Name="BtnToggleUiTheme"/>
                     <Button Click="BtnTestRing_Click" Content="Tester l'anneau" Margin="0,0,10,0" Style="{StaticResource DarkBtn}"/>
                     <Button Click="BtnSaveAll_Click" Content="Enregistrer" Style="{StaticResource AccentBtn}"/>
                 </StackPanel>
@@ -517,8 +525,8 @@
                             <TextBlock FontSize="12" Foreground="{DynamicResource UiTextSub}" Text="Aperçu en temps réel" VerticalAlignment="Center"/>
                             <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
                                 <Button Click="BtnPreviewBg_Click" Content="Vagues" Margin="0,0,6,0" Padding="9,3" Style="{StaticResource DarkBtn}" Tag="waves" x:Name="BtnBgWaves"/>
-                                <Button Click="BtnPreviewBg_Click" Content="Sombre" Margin="0,0,6,0" Padding="9,3" Style="{StaticResource DarkBtn}" Tag="dark" x:Name="BtnBgDark"/>
-                                <Button Click="BtnPreviewBg_Click" Content="Clair" Padding="9,3" Style="{StaticResource DarkBtn}" Tag="light" x:Name="BtnBgLight"/>
+                                                                <Button Click="BtnPreviewBg_Click" Content="Sombre" Margin="0,0,6,0" Padding="9,3" Style="{StaticResource DarkBtn}" Tag="dark" x:Name="BtnBgDark"/>
+                                                                <Button Click="BtnPreviewBg_Click" Content="Clair" Padding="9,3" Style="{StaticResource DarkBtn}" Tag="light" x:Name="BtnBgLight"/>
                             </StackPanel>
                         </DockPanel>
 

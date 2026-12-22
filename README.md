@@ -37,6 +37,7 @@ Ajoutez un fichier mon_app.json dans le dossier plugins\ (ou utilisez le formula
 ## Historique des versions
 
 <!-- CHANGELOG_START -->
+- **v1.2.0** (2026-12-22) — Mise à jour v1.2.0
 - **v1.1.0** (2026-12-22) — Mise à jour plugins, gestion et étiquette au survol
   - Plugins : ajout des boutons Dupliquer et Supprimer dans l'onglet Plugins
   - Plugins intégrés : ajout de nouvelles actions dans Navigateurs (zooms 50%-200%, nouveau groupe d'onglets) et Excel (RECHERCHEV, RECHERCHEX, formules et mise en forme)
@@ -46,6 +47,7 @@ Ajoutez un fichier mon_app.json dans le dossier plugins\ (ou utilisez le formula
 - **v1.0.2** (2026-12-21) — Mise à jour v1.0.2
 - **v1.0.1** (2026-12-21) — Mise à jour v1.0.1
 - **v1.0.0** (2026-12-21) — Mise à jour v1.0.0
+
 
 
 

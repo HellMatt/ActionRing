@@ -2166,5 +2166,69 @@ namespace ActionRing.Views
                 null);
             testOverlay.Show();
         }
-    }
+    
+        private async void BtnCheckUpdates_Click(object sender, RoutedEventArgs e)
+        {
+            if (BtnCheckUpdates != null)
+            {
+                BtnCheckUpdates.IsEnabled = false;
+                BtnCheckUpdates.Content = "\u2026";
+            }
+
+            try
+            {
+                var updater = new ActionRing.Services.UpdateService();
+                var result = await updater.CheckForUpdatesAsync();
+
+                if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
+                {
+                    MessageBox.Show(
+                        this,
+                        $"Impossible de v\u00E9rifier les mises \u00E0 jour.\n\nD\u00E9tail : {result.ErrorMessage}",
+                        "Mise \u00E0 jour ActionRing",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (result.IsUpdateAvailable)
+                {
+                    var answer = MessageBox.Show(
+                        this,
+                        $"Une nouvelle version d'ActionRing est disponible !\n\n" +
+                        $"Version actuelle : v{result.CurrentVersion}\n" +
+                        $"Derni\u00E8re version : v{result.LatestVersion}\n\n" +
+                        $"Voulez-vous ouvrir la page de t\u00E9l\u00E9chargement ?",
+                        "Mise \u00E0 jour disponible",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Information);
+
+                    if (answer == MessageBoxResult.Yes)
+                    {
+                        string targetUrl = !string.IsNullOrWhiteSpace(result.AssetDownloadUrl)
+                            ? result.AssetDownloadUrl
+                            : result.ReleaseUrl;
+                        ActionRing.Services.UpdateService.OpenUrl(targetUrl);
+                    }
+                }
+                else
+                {
+                    MessageBox.Show(
+                        this,
+                        $"ActionRing est d\u00E9j\u00E0 \u00E0 jour (v{result.CurrentVersion}).",
+                        "Mise \u00E0 jour ActionRing",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                }
+            }
+            finally
+            {
+                if (BtnCheckUpdates != null)
+                {
+                    BtnCheckUpdates.Content = "\u27F3 M\u00E0J";
+                    BtnCheckUpdates.IsEnabled = true;
+                }
+            }
+        }
+}
 }
