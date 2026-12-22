@@ -332,37 +332,39 @@ namespace ActionRing.Views
                 {
                     double bSize = Math.Clamp(_config.BubbleSize, 40, 120);
                     _hoverLabelText.Text = cur.Item.IsSubRing ? $"{cur.Item.Label}  \u25b8" : cur.Item.Label;
+
+                    _hoverLabelHost.Visibility = Visibility.Visible;
+                    _hoverLabelHost.Opacity = 1.0;
+
+                    _hoverLabelChrome.Background = new SolidColorBrush(Color.FromArgb(245, 22, 26, 32));
+                    _hoverLabelChrome.BorderBrush = new SolidColorBrush(Color.FromArgb(220, 210, 220, 232));
+                    _hoverLabelChrome.BorderThickness = new Thickness(1);
+                    _hoverLabelChrome.Padding = new Thickness(12, 5, 12, 5);
+                    _hoverLabelGlassBg.Visibility = Visibility.Collapsed;
+
                     _hoverLabelHost.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                     double lw = _hoverLabelHost.DesiredSize.Width;
                     double lh = _hoverLabelHost.DesiredSize.Height;
-                                        double cosA = Math.Cos(cur.AngleRad);
-                    double sinA = Math.Sin(cur.AngleRad);
-                    double gap = 14.0;
-                    double lx = cur.CenterX + cosA * (bSize / 2.0 + gap + lw / 2.0) - lw / 2.0;
-                    double ly = cur.CenterY + sinA * (bSize / 2.0 + gap + lh / 2.0) - lh / 2.0;
-                    lx = Math.Clamp(lx, 4, Width - lw - 4);
-                    ly = Math.Clamp(ly, 4, Height - lh - 4);
+                    _hoverLabelChrome.CornerRadius = new CornerRadius(Math.Max(10, lh / 2.0));
 
-                    if (_isGlassActive)
-                    {
-                        Color labelTint = ThemeService.ParseColor(_config.Appearance.LabelBgColor, Color.FromRgb(22, 22, 22));
-                        var lblBmp = BuildGlassAt(lx, ly, lw, lh, labelTint, Math.Max(0.18, _config.Appearance.GlassTintOpacity + 0.08));
-                        _hoverLabelGlassBg.Width = lw;
-                        _hoverLabelGlassBg.Height = lh;
-                        _hoverLabelGlassBg.RadiusX = lh / 2.0;
-                        _hoverLabelGlassBg.RadiusY = lh / 2.0;
-                        _hoverLabelChrome.CornerRadius = new CornerRadius(Math.Max(10, lh / 2.0));
-                        _hoverLabelGlassBg.Fill = lblBmp != null ? new ImageBrush(lblBmp) : Brushes.Transparent;
-                        _hoverLabelGlassBg.Visibility = Visibility.Visible;
-                    }
-                    else
-                    {
-                        _hoverLabelGlassBg.Visibility = Visibility.Collapsed;
-                    }
+                    double winW = ActualWidth > 0 ? ActualWidth : Width;
+                    double winH = ActualHeight > 0 ? ActualHeight : Height;
+                    double centerX = winW / 2.0;
+                    double centerY = winH / 2.0;
+                    double ringRadius = Math.Max(_config.RingRadius, bSize * 1.45);
 
-                    Canvas.SetLeft(_hoverLabelHost, lx);
+                    // Position fixe centrée au-dessus de l'anneau complet (aucune bulle touchée)
+                                        // Centrage géré directement par le layout WPF (aucun décalage lié à l'ancienne largeur)
+                    _hoverLabelHost.Width = winW;
+                    _hoverLabelHost.HorizontalAlignment = HorizontalAlignment.Stretch;
+                    _hoverLabelChrome.HorizontalAlignment = HorizontalAlignment.Center;
+                    _hoverLabelText.TextAlignment = TextAlignment.Center;
+
+                    double ly = centerY - ringRadius - (bSize / 2.0) - lh - 18.0;
+                    ly = Math.Clamp(ly, 8.0, Math.Max(8.0, winH - lh - 8.0));
+
+                    Canvas.SetLeft(_hoverLabelHost, 0);
                     Canvas.SetTop(_hoverLabelHost, ly);
-                    _hoverLabelHost.Visibility = Visibility.Visible;
                 }
 
                 // Deploiement automatique au survol si c'est un Sous-anneau ou Presse-papiers dynamique
@@ -384,7 +386,7 @@ namespace ActionRing.Views
             }
             else if (_hoverLabelHost != null)
             {
-                _hoverLabelHost.Visibility = Visibility.Collapsed;
+                _hoverLabelHost.Opacity = 0;
             }
         }
 
@@ -932,7 +934,7 @@ namespace ActionRing.Views
 
             // Masque l'etiquette pour eviter qu'elle ne recouvre les bulles deployees
             if (_hoverLabelHost != null)
-                _hoverLabelHost.Visibility = Visibility.Collapsed;
+                _hoverLabelHost.Opacity = 0;
 
             int maxCount = subRingItem.SubBubbleCount > 0 ? Math.Clamp(subRingItem.SubBubbleCount, 1, 12) : Math.Clamp(_config.BubbleCount, 1, 12);
             var activeItems = new List<ActionItem>();
