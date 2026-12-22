@@ -1938,6 +1938,7 @@ namespace ActionRing.Views
                     new ActionItem { Label = "Enregistrer", Icon = "💾", ActionType = "hotkey", Value = "CTRL+S" },
                     new ActionItem { Label = "Annuler", Icon = "↶", ActionType = "hotkey", Value = "CTRL+Z" },
                     new ActionItem { Label = "Copier", Icon = "📋", ActionType = "hotkey", Value = "CTRL+C" },
+                    new ActionItem { Label = "Couper", Icon = "\u2702", ActionType = "hotkey", Value = "CTRL+X" },
                     new ActionItem { Label = "Coller", Icon = "📄", ActionType = "hotkey", Value = "CTRL+V" }
                 }
             };
@@ -2229,6 +2230,137 @@ namespace ActionRing.Views
                     BtnCheckUpdates.IsEnabled = true;
                 }
             }
+        }
+
+        private void BtnClearActionSearch_Click(object sender, RoutedEventArgs e)
+        {
+            if (TxtActionSearch != null)
+            {
+                TxtActionSearch.Text = string.Empty;
+                TxtActionSearch.Focus();
+            }
+        }
+
+        private void TxtActionSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (TxtActionSearch == null) return;
+            string query = (TxtActionSearch.Text ?? string.Empty).Trim();
+            ApplyActionFilter(this, query);
+        }
+
+        private static void ApplyActionFilter(DependencyObject root, string query)
+        {
+            bool hasQuery = !string.IsNullOrEmpty(query);
+            int childCount = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+
+            for (int i = 0; i < childCount; i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+
+                if (child is Expander exp)
+                {
+                    string headerText = ExtractLogicalText(exp.Header);
+                    bool headerMatches = hasQuery && headerText.Contains(query, StringComparison.OrdinalIgnoreCase);
+
+                    if (exp.Content is DependencyObject expContent)
+                    {
+                        int visibleItems = FilterButtonsInContainer(expContent, query, headerMatches);
+                        if (!hasQuery)
+                        {
+                            exp.Visibility = Visibility.Visible;
+                        }
+                        else if (visibleItems > 0 || headerMatches)
+                        {
+                            exp.Visibility = Visibility.Visible;
+                            exp.IsExpanded = true;
+                        }
+                        else
+                        {
+                            exp.Visibility = Visibility.Collapsed;
+                        }
+                    }
+                    continue;
+                }
+
+                ApplyActionFilter(child, query);
+            }
+        }
+
+        private static int FilterButtonsInContainer(DependencyObject container, string query, bool forceShowAll)
+        {
+            bool hasQuery = !string.IsNullOrEmpty(query);
+            int visibleCount = 0;
+
+            if (container is Panel panel)
+            {
+                foreach (UIElement child in panel.Children)
+                {
+                    if (child is Panel || child is ScrollViewer || child is ItemsControl)
+                    {
+                        visibleCount += FilterButtonsInContainer(child, query, forceShowAll);
+                        continue;
+                    }
+
+                    string text = ExtractLogicalText(child);
+                    bool match = !hasQuery || forceShowAll || text.Contains(query, StringComparison.OrdinalIgnoreCase);
+                    child.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                    if (match) visibleCount++;
+                }
+                return visibleCount;
+            }
+
+            if (container is ItemsControl ic)
+            {
+                foreach (var item in ic.Items)
+                {
+                    if (item is UIElement ui)
+                    {
+                        string text = ExtractLogicalText(ui);
+                        bool match = !hasQuery || forceShowAll || text.Contains(query, StringComparison.OrdinalIgnoreCase);
+                        ui.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                        if (match) visibleCount++;
+                    }
+                    else
+                    {
+                        string text = item?.ToString() ?? string.Empty;
+                        if (!hasQuery || forceShowAll || text.Contains(query, StringComparison.OrdinalIgnoreCase))
+                            visibleCount++;
+                    }
+                }
+                return visibleCount;
+            }
+
+            int childCount = System.Windows.Media.VisualTreeHelper.GetChildrenCount(container);
+            for (int i = 0; i < childCount; i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(container, i);
+                if (child is UIElement ui)
+                {
+                    string text = ExtractLogicalText(ui);
+                    bool match = !hasQuery || forceShowAll || text.Contains(query, StringComparison.OrdinalIgnoreCase);
+                    ui.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                    if (match) visibleCount++;
+                }
+            }
+            return visibleCount;
+        }
+
+        private static string ExtractLogicalText(object obj)
+        {
+            if (obj == null) return string.Empty;
+            if (obj is string s) return s;
+            if (obj is TextBlock tb) return tb.Text ?? string.Empty;
+            if (obj is ContentControl cc) return ExtractLogicalText(cc.Content);
+            if (obj is Border b) return ExtractLogicalText(b.Child);
+            if (obj is Decorator d) return ExtractLogicalText(d.Child);
+            if (obj is Panel p)
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var c in p.Children)
+                    sb.Append(' ').Append(ExtractLogicalText(c));
+                return sb.ToString();
+            }
+            return obj.ToString() ?? string.Empty;
         }
 }
 }

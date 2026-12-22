@@ -53,6 +53,7 @@ namespace ActionRing.Services
                     new ActionItem { Label = "Capture d'écran", Icon = "📷", Category = "UTILITAIRES", ActionType = "system", Value = "screenshot" },
                     new ActionItem { Label = "Émojis", Icon = "😊", Category = "UTILITAIRES", ActionType = "system", Value = "emoji" },
                     new ActionItem { Label = "Copier", Icon = "📋", Category = "UTILITAIRES", ActionType = "hotkey", Value = "CTRL+C" },
+                    new ActionItem { Label = "Couper", Icon = "\u2702", Category = "UTILITAIRES", ActionType = "hotkey", Value = "CTRL+X" },
                     new ActionItem { Label = "Coller", Icon = "📥", Category = "UTILITAIRES", ActionType = "hotkey", Value = "CTRL+V" },
                     new ActionItem { Label = "Annuler", Icon = "↶", Category = "UTILITAIRES", ActionType = "hotkey", Value = "CTRL+Z" },
                     new ActionItem { Label = "Texte rapide", Icon = "T", Category = "UTILITAIRES", ActionType = "text", Value = "Bonjour," }

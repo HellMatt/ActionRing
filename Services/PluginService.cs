@@ -115,6 +115,7 @@ namespace ActionRing.Services
                     new ActionItem { Label = "Italique", Icon = "I", ActionType = "hotkey", Value = "CTRL+I" },
                     new ActionItem { Label = "Souligné", Icon = "S̲", ActionType = "hotkey", Value = "CTRL+U" },
                     new ActionItem { Label = "Copier", Icon = "📋", ActionType = "hotkey", Value = "CTRL+C" },
+                    new ActionItem { Label = "Couper", Icon = "\u2702", ActionType = "hotkey", Value = "CTRL+X" },
                     new ActionItem { Label = "Coller", Icon = "📄", ActionType = "hotkey", Value = "CTRL+V" },
                     new ActionItem { Label = "Annuler", Icon = "↶", ActionType = "hotkey", Value = "CTRL+Z" },
                     new ActionItem { Label = "Imprimer", Icon = "🖨", ActionType = "hotkey", Value = "CTRL+P" }

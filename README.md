@@ -37,6 +37,10 @@ Ajoutez un fichier mon_app.json dans le dossier plugins\ (ou utilisez le formula
 ## Historique des versions
 
 <!-- CHANGELOG_START -->
+- **v1.3.0** (2026-12-22) — Ajout de la recherche rapide d'actions et du raccourci Couper
+  - Bibliothèque d'actions : ajout d'une barre de recherche en temps réel (TxtActionSearch) avec bouton de réinitialisation (✕) et filtrage automatique des catégories
+  - Raccourcis : ajout de l'action Couper (CTRL+X, icône ciseaux) entre Copier et Coller dans ActionCatalog, PluginService et SettingsWindow
+  - Mise à jour : ajout du bouton ⟳ MàJ dans la barre supérieure pour vérifier les nouvelles versions sur GitHub (avec encodage Unicode sécurisé pour les accents)
 - **v1.2.0** (2026-12-22) — Mise à jour v1.2.0
 - **v1.1.0** (2026-12-22) — Mise à jour plugins, gestion et étiquette au survol
   - Plugins : ajout des boutons Dupliquer et Supprimer dans l'onglet Plugins
@@ -47,6 +51,7 @@ Ajoutez un fichier mon_app.json dans le dossier plugins\ (ou utilisez le formula
 - **v1.0.2** (2026-12-21) — Mise à jour v1.0.2
 - **v1.0.1** (2026-12-21) — Mise à jour v1.0.1
 - **v1.0.0** (2026-12-21) — Mise à jour v1.0.0
+
 
 
 

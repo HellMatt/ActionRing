@@ -216,7 +216,46 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <Border BorderBrush="{DynamicResource UiBorder}" BorderThickness="0,0,0,1" Grid.Row="0" Padding="14,12">
-                        <TextBlock FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiTextSub}" Text="BIBLIOTHÈQUE D'ACTIONS (GLISSER-DÉPOSER)"/>
+                        <StackPanel>
+                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UiTextSub}" Text="BIBLIOTHÈQUE D'ACTIONS (GLISSER-DÉPOSER)"/>
+                            <Grid Margin="0,6,0,8">
+                            <TextBox x:Name="TxtActionSearch"
+                                     Padding="8,5,24,5"
+                                     VerticalContentAlignment="Center"
+                                     ToolTip="Filtrer les actions et plugins (ex: zoom, excel, recherchev)"
+                                     TextChanged="TxtActionSearch_TextChanged"/>
+                            <TextBlock Text="Rechercher une action..."
+                                       IsHitTestVisible="False"
+                                       VerticalAlignment="Center"
+                                       Margin="10,0,26,0"
+                                       Foreground="#888888">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=TxtActionSearch}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Button x:Name="BtnClearActionSearch"
+                                    Content="&#x2715;"
+                                    Width="20"
+                                    Height="20"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,4,0"
+                                    Padding="0"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Cursor="Hand"
+                                    ToolTip="Effacer la recherche"
+                                    Click="BtnClearActionSearch_Click"/>
+                        </Grid>
+                        </StackPanel>
+
                     </Border>
                     <ScrollViewer Grid.Row="1" Padding="10" VerticalScrollBarVisibility="Auto">
                         <StackPanel x:Name="CatalogPanel"/>
